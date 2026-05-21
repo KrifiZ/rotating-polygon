@@ -159,7 +159,7 @@ static char* getLine(int* err)
     size_t cap = 0;
     while (c != EOF && !isspace(c)) {
         if (len + 2 > cap) { /* +2: miejsce na znak i '\0' */
-            size_t newCap = cap == 0 ? 1 : cap * 2;
+            size_t newCap = cap == 0 ? 2 : cap * 2;
             char* tmp = realloc(text, newCap);
             if (tmp == NULL) {
                 free(text);
