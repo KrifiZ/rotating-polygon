@@ -87,20 +87,40 @@ Input numbers:
 
 **Error handling:**
 
-| Exit code | Cause                                      |
-| --------- | ------------------------------------------ |
-| `0`       | Success                                    |
-| `1`       | Invalid token (non-octal digit) or alloc failure |
+| Exit code | Cause                                                    |
+| --------- | -------------------------------------------------------- |
+| `0`       | Success                                                  |
+| `1`       | Invalid token (non-octal digit) or allocation failure    |
+
+### `strtol` Implementation (`strtol/`)
+
+A from-scratch re-implementation of the standard C library function `strtol`. The goal is to produce output identical to the system's `strtol` across the full test suite in `test_strtol.c`.
+
+**Features:**
+- Skips leading whitespace and handles optional `+`/`-` sign
+- Auto-detects base from prefix when `base == 0`: `0x`/`0X` → base 16, leading `0` → base 8, otherwise base 10
+- Supports all bases 2–36 (digits `0`–`9` and letters `a`–`z`/`A`–`Z`)
+- Updates `*endptr` to point past the last consumed character, or to the original string on no-conversion
+- Sets `errno = ERANGE` and returns `LONG_MIN`/`LONG_MAX` on overflow/underflow
+- Sets `errno = EINVAL` and returns `0` for an invalid base argument
+
+**Testing:** The makefile builds two binaries — one linked against the system `strtol` and one against the custom implementation — then diffs their output.
+
+```sh
+cd strtol && make        # build + run test suite, compare outputs
+cd strtol && make diff   # show any differences between outputs
+```
 
 ## Building
 
-Requires GCC, SDL2, and SDL2_gfx.
+The graphical projects require GCC, SDL2, and SDL2_gfx. The `text_processing` and `strtol` projects require only GCC.
 
 ```sh
 cd polygon && make
 cd hanoi && make
 cd tetris && make
 cd text_processing && make
+cd strtol && make
 ```
 
 Compiler flags: `-g -Wall -pedantic`. The Hanoi project additionally enables `-fsanitize=undefined` for boundary error checking.
@@ -112,4 +132,5 @@ Compiler flags: `-g -Wall -pedantic`. The Hanoi project additionally enables `-f
 ./hanoi/hanoi
 ./tetris/tetris
 ./text_processing/test < text_processing/input.txt
+cd strtol && make diff   # compare custom strtol output against system strtol
 ```
