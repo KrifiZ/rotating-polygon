@@ -47,13 +47,45 @@ typedef struct {
     double price;
 } Insurance;
 
-int read_nonempty_line(const char *prompt, char *buffer, int max_length) {
-    printf("%s", prompt);
-    if (fgets(buffer, max_length, stdin) == NULL) {
+void flush_stdin_line(void) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+int read_line(char *buffer, int size, int *too_long) {
+    *too_long = 0;
+    if (fgets(buffer, size, stdin) == NULL) {
         buffer[0] = '\0';
         return 0;
     }
-    buffer[strcspn(buffer, "\n")] = '\0';
+    if (strchr(buffer, '\n') != NULL) {
+        buffer[strcspn(buffer, "\n")] = '\0';
+        return 1;
+    }
+    {
+        int ch = getchar();
+        if (ch == '\n' || ch == EOF) {
+            return 1;
+        }
+        while (ch != '\n' && ch != EOF) {
+            ch = getchar();
+        }
+        *too_long = 1;
+        buffer[0] = '\0';
+        return 0;
+    }
+}
+
+int read_nonempty_line(const char *prompt, char *buffer, int max_length) {
+    int too_long;
+    printf("%s", prompt);
+    if (!read_line(buffer, max_length, &too_long)) {
+        if (too_long) {
+            printf("Error: input too long (max %d characters).\n", max_length - 1);
+        }
+        return 0;
+    }
     if (strlen(buffer) == 0) {
         printf("Error: input cannot be empty.\n");
         return 0;
@@ -63,11 +95,14 @@ int read_nonempty_line(const char *prompt, char *buffer, int max_length) {
 
 int read_integer(const char *prompt, int *value) {
     char buffer[MAX_LINE_LENGTH];
+    int too_long;
     printf("%s", prompt);
-    if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+    if (!read_line(buffer, sizeof(buffer), &too_long)) {
+        if (too_long) {
+            printf("Error: input too long.\n");
+        }
         return 0;
     }
-    buffer[strcspn(buffer, "\n")] = '\0';
     if (sscanf(buffer, "%d", value) != 1) {
         printf("Error: invalid number.\n");
         return 0;
@@ -77,11 +112,14 @@ int read_integer(const char *prompt, int *value) {
 
 int read_positive_double(const char *prompt, double *value) {
     char buffer[MAX_LINE_LENGTH];
+    int too_long;
     printf("%s", prompt);
-    if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+    if (!read_line(buffer, sizeof(buffer), &too_long)) {
+        if (too_long) {
+            printf("Error: input too long.\n");
+        }
         return 0;
     }
-    buffer[strcspn(buffer, "\n")] = '\0';
     if (sscanf(buffer, "%lf", value) != 1 || *value < MIN_AMOUNT) {
         printf("Error: invalid or non-positive amount.\n");
         return 0;
@@ -91,8 +129,9 @@ int read_positive_double(const char *prompt, double *value) {
 
 int ask_confirmation(const char *message) {
     char buffer[MAX_LINE_LENGTH];
+    int too_long;
     printf("%s (y/n): ", message);
-    if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+    if (!read_line(buffer, sizeof(buffer), &too_long)) {
         return 0;
     }
     return (buffer[0] == CONFIRMATION_YES || buffer[0] == CONFIRMATION_YES_LOWER);
